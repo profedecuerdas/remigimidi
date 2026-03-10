@@ -1,45 +1,25 @@
-# Android MIDI Synth
+# Proyecto Remigimidi: Sintetizador y Ensamble Digital
 
-The Android MIDI Synth project is an example Android application written in Kotlin, which processes
-MIDI events in C/C++ and plays SF2/SF3 sounds using
-[FluidSynth](https://github.com/FluidSynth/fluidsynth) via JNI (C language).
+El proyecto **Remigimidi** es un ecosistema educativo que integra la fabricación digital (impresión 3D, electrónica libre) y la educación musical. Desarrollado en el marco de una investigación doctoral en Educación Virtual, busca transformar el aula a través del movimiento Maker, permitiendo a estudiantes de secundaria construir sus propios instrumentos musicales (basados en microcontroladores como Raspberry Pi Pico/RP2040) y conformar un ensamble musical.
 
-- Article (in Portuguese): [Criando um App Sintetizador MIDI para Android com Kotlin e C++](https://embarcados.com.br/criando-um-app-sintetizador-midi-para-android-com-kotlin-e-c/)
-- English version: [Developing a MIDI Synthesizer App for Android Using Kotlin and C++](https://tinyurl.com/34vsycr3)
+Este repositorio contiene la **Aplicación Android (Sintetizador Remigimidi)**, que actúa como el "cerebro" y motor de audio del ecosistema.
 
-## License
+## Características Principales
 
-Distributed under the [MIT License](https://spdx.org/licenses/MIT.html).
+* **Motor de Síntesis Profesional:** Utiliza FluidSynth (escrito en C/C++) integrado a través de JNI para un procesamiento de audio de baja latencia.
+* **Soporte MIDI por USB:** La aplicación decodifica eventos MIDI nativos, permitiendo conectar los instrumentos físicos creados por los estudiantes mediante un adaptador OTG.
+* **Arquitectura Loopback (Virtual):** Permite recibir eventos de otras aplicaciones o servicios MIDI virtuales instalados en el mismo dispositivo para pruebas de emulación sin hardware.
+* **Soporte SoundFont (Próximamente):** Capacidad para cargar bancos de sonido General MIDI (GM), permitiendo que un solo dispositivo emule una guitarra, un bajo, una flauta o una batería para el ensamble escolar.
 
-See [LICENSE](https://github.com/robsonsmartins/android-midi-synth/blob/main/LICENSE) file for more
-information.
+## Créditos y Reconocimientos
 
-Some components used in this project are available under other licenses. Check each license file
-distributed with third-party components:
+Este desarrollo no habría sido posible sin el trabajo fundacional de la comunidad de software libre. 
 
-- [FluidSynth](https://github.com/robsonsmartins/android-midi-synth/blob/main/app/src/main/cpp/fluidsynth/): LGPL 2.1
-- [KawaiStereoGrand SoundFont](https://github.com/robsonsmartins/android-midi-synth/blob/main/app/src/main/assets/): CC0 1.0 Universal 
+El puente arquitectónico principal entre Kotlin y C++ (FluidSynth JNI) de esta aplicación es un trabajo derivado y adaptado del proyecto original [Android MIDI Synth](https://github.com/robsonsmartins/android-midi-synth) creado por **Robson Martins**. Agradecemos profundamente su contribución al código abierto, la cual sirvió como base técnica para este ecosistema educativo.
 
-Some brands mentioned are registered and are the property of the respective deteiners/manufacturers.
+## Licencia
 
-The same "Terms and Conditions" and "Privacy Policy" of the
-[Robson Martins Home Page](https://www.robsonmartins.com) apply here:
+Este proyecto se distribuye bajo la **Licencia MIT**. Consulta el archivo `LICENSE` para más información.
 
-- [Terms and Conditions](https://www.robsonmartins.com/content/policy/terms.php)
-- [Privacy Policy](https://www.robsonmartins.com/content/policy/privacy.php)
-
-## Contact
-
-[![Home Page][contact-site-shield]][contact-site-url] [![LinkedIn][contact-linkedin-shield]][contact-linkedin-url]
-
-This work is licensed under a [MIT License][mit].
-
-[![MIT License][mit-image]][mit]
-
-[mit]: https://spdx.org/licenses/MIT.html
-[mit-image]: https://img.shields.io/badge/License-MIT-yellow.svg
-
-[contact-site-shield]: https://img.shields.io/badge/Home%20Page-robsonmartins.com-green?style=plastic
-[contact-site-url]: https://www.robsonmartins.com
-[contact-linkedin-shield]: https://img.shields.io/badge/LinkedIn-robsonmartins-blue?style=plastic
-[contact-linkedin-url]: https://www.linkedin.com/in/robsonmartins/
+**Componentes de terceros:**
+* **FluidSynth:** LGPL 2.1
