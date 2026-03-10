@@ -1,128 +1,166 @@
-/*
- * Copyright (c) 2024 Robson Martins
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*/
-// -----------------------------------------------------------------------------------------------
-/**
- * @file MainActivity.kt
- * @brief Kotlin Implementation of MainActivity.
- *
- * @author Robson Martins (https://www.robsonmartins.com)
- */
-// -----------------------------------------------------------------------------------------------
-
 package com.robsonmartins.androidmidisynth
 
+import android.content.Context
+import android.media.midi.MidiDeviceInfo
+import android.media.midi.MidiManager
+import android.media.midi.MidiReceiver
 import android.os.Bundle
-import android.view.WindowManager
-import android.widget.ScrollView
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.widget.Button
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.widget.addTextChangedListener
-import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 
-// -----------------------------------------------------------------------------------------------
-
-/**
- * @brief MainViewModel class.
- * @details The MainViewModel stores the "View Model" of the Main Activity.
- */
-class MainViewModel : ViewModel() {
-    /** @brief Text content of the main component. */
-    var textContent: String = ""
-}
-
-// -----------------------------------------------------------------------------------------------
-
-/**
- * @brief MainActivity class.
- * @details The MainActivity encapsulates a main activity of the application.
- */
 class MainActivity : AppCompatActivity() {
 
-    companion object {
-        /** @brief Initialize: Load the Native Library. */
-        init { System.loadLibrary("synth-lib") }
-    }
+    private lateinit var btnTestSound: Button
+    private lateinit var tvStatus: TextView
+    private var isSynthReady = false
+    
+    private val synth = SynthManager()
 
-    /* @brief View Model instance. */
-    private val viewModel: MainViewModel by viewModels()
-    /* @brief SynthManager instance. */
-    private lateinit var synthManager: SynthManager
-    /* @brief MidiManager instance. */
-    private lateinit var midiManager: MidiManager
-    /* @brief TextView widget. */
-    private lateinit var txtLog: TextView
-    /* @brief ScrollView widget. */
-    private lateinit var scrollView: ScrollView
-
-    /**
-     * @brief On create event.
-     * @param savedInstanceState Saved instance state.
-     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // screen always on
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
+
+        btnTestSound = findViewById(R.id.btnTestSound)
+        tvStatus = findViewById(R.id.tvStatus)
+        btnTestSound.isSoundEffectsEnabled = false
+
+        // Botón de prueba nativo (para asegurar que FluidSynth sigue vivo)
+        btnTestSound.setOnTouchListener { _, event ->
+            if (isSynthReady) {
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        synth.fluidsynthNoteOn(60, 127)
+                        synth.fluidsynthNoteOn(64, 127)
+                        synth.fluidsynthNoteOn(67, 127)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        synth.fluidsynthNoteOff(60)
+                        synth.fluidsynthNoteOff(64)
+                        synth.fluidsynthNoteOff(67)
+                    }
+                }
+            }
+            true
         }
-        // setup GUI
-        scrollView = findViewById(R.id.scrollView)
-        txtLog = findViewById(R.id.txtLog)
-        txtLog.text = viewModel.textContent
-        txtLog.addTextChangedListener {
-            viewModel.textContent = it.toString()
-            scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
-        }
-        // setup SynthManager and MidiManager
-        synthManager = SynthManager(this)
-        synthManager.loadSF("KawaiStereoGrand.sf3")
-        synthManager.setVolume(127)
-        midiManager = MidiManager(this, ::onMidiMessageReceived)
-        midiManager.start()
+
+        prepararSintetizador()
     }
 
-    /** @brief On destroy event. */
+    private fun prepararSintetizador() {
+        CoroutineScope(Dispatchers.IO).launch {
+            val sfName = "KawaiStereoGrand.sf3"
+            val sfFile = File(filesDir, sfName)
+
+            try {
+                if (sfFile.exists() && sfFile.length() < 1024 * 1024) {
+                    sfFile.delete()
+                }
+
+                if (!sfFile.exists()) {
+                    assets.open(sfName).use { inputStream ->
+                        FileOutputStream(sfFile).use { outputStream ->
+                            inputStream.copyTo(outputStream)
+                        }
+                    }
+                }
+
+                synth.fluidsynthInit()
+                val sfId = synth.fluidsynthLoadSF(sfFile.absolutePath, 0)
+                synth.fluidsynthCC(7, 127) // Volumen al máximo
+
+                withContext(Dispatchers.Main) {
+                    if (sfId != -1) { 
+                        isSynthReady = true
+                        btnTestSound.isEnabled = true
+                        tvStatus.text = "Motor listo. Esperando controlador..."
+                        
+                        // Una vez que el audio funciona, encendemos el oído MIDI
+                        iniciarEscuchaMidi()
+                    } else {
+                        tvStatus.text = "Error cargando el SoundFont."
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    tvStatus.text = "Error crítico: ${e.message}"
+                }
+            }
+        }
+    }
+
+    private fun iniciarEscuchaMidi() {
+        val midiManager = getSystemService(Context.MIDI_SERVICE) as MidiManager
+        
+        // 1. Revisar si el Emulador o USB ya estaba conectado antes de abrir el Sintetizador
+        val devices = midiManager.devices
+        val controllerDevice = devices.firstOrNull { it.outputPortCount > 0 }
+        if (controllerDevice != null) {
+            conectarDispositivo(controllerDevice, midiManager)
+        }
+
+        // 2. Quedarse escuchando por si el Emulador/USB se conecta DESPUÉS
+        midiManager.registerDeviceCallback(object : MidiManager.DeviceCallback() {
+            override fun onDeviceAdded(device: MidiDeviceInfo) {
+                if (device.outputPortCount > 0) {
+                    conectarDispositivo(device, midiManager)
+                }
+            }
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    // Esta función traduce los bytes crudos a órdenes para C++ (FluidSynth)
+    private fun conectarDispositivo(deviceInfo: MidiDeviceInfo, midiManager: MidiManager) {
+        val deviceName = deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "Controlador MIDI"
+        
+        midiManager.openDevice(deviceInfo, { device ->
+            if (device != null) {
+                val outputPort = device.openOutputPort(0)
+                outputPort?.connect(object : MidiReceiver() {
+                    
+                    // Aquí llegan los arreglos de bytes de tu otra aplicación
+                    override fun onSend(msg: ByteArray?, offset: Int, count: Int, timestamp: Long) {
+                        if (msg == null || count == 0 || !isSynthReady) return
+
+                        val status = msg[offset].toInt() and 0xFF
+                        val command = status and 0xF0
+
+                        if (count >= 3) {
+                            val data1 = msg[offset + 1].toInt() and 0xFF // Nota (0-127)
+                            val data2 = msg[offset + 2].toInt() and 0xFF // Velocidad/Volumen (0-127)
+
+                            // 0x90 = Note ON
+                            if (command == 0x90) { 
+                                if (data2 == 0) { // Un Note ON con velocidad 0 es en realidad un Note OFF
+                                    synth.fluidsynthNoteOff(data1)
+                                } else {
+                                    synth.fluidsynthNoteOn(data1, data2)
+                                }
+                            // 0x80 = Note OFF
+                            } else if (command == 0x80) { 
+                                synth.fluidsynthNoteOff(data1)
+                            }
+                        }
+                    }
+                })
+                runOnUiThread { tvStatus.text = "¡Conectado a: $deviceName!" }
+            }
+        }, Handler(Looper.getMainLooper()))
+    }
+
     override fun onDestroy() {
-        midiManager.finalize()
-        synthManager.finalize()
         super.onDestroy()
+        if (isSynthReady) {
+            synth.fluidsynthFree()
+        }
     }
-
-    /*
-     * @brief On MIDI message received callback.
-     * @param message Message received.
-     */
-    private fun onMidiMessageReceived(message: String) {
-        // messages are received on some other thread, so switch to the UI thread
-        // before attempting to access the UI
-        runOnUiThread { txtLog.append(message + "\n") }
-    }
-
 }

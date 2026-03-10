@@ -2,12 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-feature
+	<uses-feature
         android:name="android.hardware.audio.pro"
         android:required="true" />
     <uses-feature
         android:name="android.software.midi"
-        android:required="true"/>
+	    android:required="true"/>
+    <uses-permission android:name="android.permission.MIDI" />
 
     <application
         android:allowBackup="true"

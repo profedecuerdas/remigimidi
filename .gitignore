@@ -71,3 +71,16 @@ proguard-rules.pro
 
 # Android NDK
 ndkBuild/
+
+# Ignorar las carpetas de compilación pesadas
+/build
+/app/build/
+/.idea/
+.gradle/
+local.properties
+.cxx/
+
+# Ignorar archivos SoundFont gigantes para no bloquear GitHub
+*.sf2
+*.sf3
+*.dls

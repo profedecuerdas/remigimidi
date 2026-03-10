@@ -1,34 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".MainActivity">
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="16dp">
 
-    <ScrollView
-        android:id="@+id/scrollView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true"
-        android:scrollbars="vertical">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Remigimidi"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="32dp"/>
 
-        <TextView
-            android:id="@+id/txtLog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#EFEFEF"
-            android:gravity="start"
-            android:inputType="none"
-            android:focusable="false"
-            android:focusableInTouchMode="false"
-            android:clickable="false"
-            android:longClickable="false"
-            android:padding="16dp"
-            android:scrollHorizontally="false"
-            android:textColor="#000000"
-            android:textSize="16sp"
-            tools:ignore="Autofill,LabelFor,SpeakableTextPresentCheck,VisualLintTextFieldSize" />
-    </ScrollView>
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <Button
+        android:id="@+id/btnTestSound"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Probar Sonido (Nota Do)"
+        android:enabled="false"
+        android:padding="16dp"/>
+    
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Extrayendo SoundFont en segundo plano..."
+        android:textAlignment="center"
+        android:layout_marginTop="24dp"/>
+
+    <TextView
+        android:id="@+id/tvStatus2"
+        android:layout_width="377dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="versión marzo 8 1649"
+        android:textAlignment="center" />
+
+</LinearLayout>
